@@ -315,6 +315,7 @@ async def call_mcp_tool(
     tool_name: str = Query(..., description="Name of the MCP tool to call"),
     arguments: str = Query(..., description="JSON string of arguments for the tool"),
     current_user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_db_session),
 ) -> dict:
     """Call an MCP tool via HTTP.
     
@@ -322,6 +323,7 @@ async def call_mcp_tool(
     memory_list, memory_delete) through this endpoint.
     """
     from app.mcp.server import mcp_server
+    from app.services.agent_service import AgentService
     
     if mcp_server is None:
         raise HTTPException(status_code=503, detail="MCP server not initialized")
@@ -339,6 +341,19 @@ async def call_mcp_tool(
         args = json.loads(arguments)
     except json.JSONDecodeError as e:
         raise HTTPException(status_code=400, detail=f"Invalid JSON in arguments: {e}")
+    
+    # Validate agent exists
+    agent_id = args.get("agent_id")
+    if not isinstance(agent_id, int):
+        raise HTTPException(
+            status_code=400, 
+            detail="Invalid arguments: agent_id must be an integer"
+        )
+    
+    service = AgentService(session)
+    agent = await service.get_agent(agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail=f"Agent {agent_id} not found")
     
     # Create a CallToolRequest and use the handler
     from mcp.types import CallToolRequest
