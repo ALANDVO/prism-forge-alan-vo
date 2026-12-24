@@ -264,7 +264,7 @@ class MCPServer:
                 await service.read_file(agent_id, memory_path)
                 # Delete by writing empty content (workspace doesn't have delete_file yet)
                 # We'll need to implement proper delete or use a workaround
-                import os
+    
                 workspace_root = service._resolve_workspace_root(agent)
                 target = service._validate_path_within_workspace(agent, memory_path)
                 target.unlink(missing_ok=True)
