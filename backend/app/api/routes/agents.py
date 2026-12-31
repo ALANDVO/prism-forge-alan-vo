@@ -342,6 +342,13 @@ async def call_mcp_tool(
     except json.JSONDecodeError as e:
         raise HTTPException(status_code=400, detail=f"Invalid JSON in arguments: {e}")
     
+    # Guard against None arguments (e.g., arguments was the JSON string "null")
+    if args is None:
+        raise HTTPException(
+            status_code=400, 
+            detail="Invalid arguments: arguments cannot be null"
+        )
+    
     # Validate agent exists
     agent_id = args.get("agent_id")
     if not isinstance(agent_id, int):
